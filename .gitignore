@@ -1,0 +1,12 @@
+build/
+out/
+.vs/
+.vscode/
+*.exe
+*.obj
+*.o
+*.a
+*.lib
+*.pdb
+*.log
+blackbox_*.jsonl

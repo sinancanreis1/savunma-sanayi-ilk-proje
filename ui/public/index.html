@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwarmSim-EW — Taktik Sürü İHA & Elektronik Harp C2</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="pulse-dot" id="conn-dot"></span>
+      <div>
+        <h1>SWARMSIM-EW <span class="badge">C++20 CORE</span></h1>
+        <p class="subtitle">Otonom Sürü İHA Görev Dağıtım &amp; Elektronik Harp Taktik C2 İstasyonu</p>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <select id="preset-select" title="Senaryo Seç">
+        <option value="default">Senaryo: Standart EW Görevi (8 İHA)</option>
+        <option value="spoof">Senaryo: GPS Spoofing Koridoru (6 İHA)</option>
+        <option value="stress">Senaryo: 100 İHA Stres &amp; Performans</option>
+      </select>
+      <button id="btn-play-pause" class="btn primary">Duraklat</button>
+      <button id="btn-speed" class="btn">Hız: 1x</button>
+      <button id="btn-reset" class="btn warn">Sıfırla</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Panel: Tactical Tools & EW Control -->
+    <aside class="panel left-panel">
+      <section class="card">
+        <h2>Harita Etkileşim Modu</h2>
+        <div class="tool-grid" id="tool-buttons">
+          <button class="tool-btn active" data-tool="inspect">İncele</button>
+          <button class="tool-btn" data-tool="rf_jam">+ RF Jammer</button>
+          <button class="tool-btn" data-tool="gps_jam">+ GPS Jammer</button>
+          <button class="tool-btn" data-tool="spoof">+ GPS Spoofer</button>
+          <button class="tool-btn" data-tool="task">+ Yeni Hedef</button>
+          <button class="tool-btn danger" data-tool="kill">İHA Düşür (Failover)</button>
+        </div>
+        <p class="hint" id="tool-hint">Haritadaki unsurları izlemek için tıklayın veya sol araçlarla canlı tehdit ekleyin.</p>
+      </section>
+
+      <section class="card">
+        <h2>Görünüm Katmanları</h2>
+        <label class="toggle"><input type="checkbox" id="chk-links" checked /> RF Mesh Haberleşme Ağı</label>
+        <label class="toggle"><input type="checkbox" id="chk-paths" checked /> A* Planlanan Rotalar</label>
+        <label class="toggle"><input type="checkbox" id="chk-ekf" checked /> EKF Hayalet Konum &amp; Kovaryans</label>
+      </section>
+
+      <section class="card flex-grow">
+        <h2>Aktif Elektronik Harp (EW) Unsurları</h2>
+        <div id="jammer-list" class="scroll-list"></div>
+      </section>
+    </aside>
+
+    <!-- Center: Live Tactical Radar Map -->
+    <section class="map-container">
+      <div class="hud-strip">
+        <div><span class="lbl">SİM ZAMANI</span><strong id="m-time">0.0s</strong></div>
+        <div><span class="lbl">C++ TICK</span><strong id="m-tickms">0.00 ms</strong></div>
+        <div><span class="lbl">AKTİF / KAYIP</span><strong id="m-uavs">0 / 0</strong></div>
+        <div><span class="lbl">GÖREVLER</span><strong id="m-tasks">0 / 0</strong></div>
+        <div><span class="lbl">GPS-DENIED</span><strong id="m-denied" class="amber">0</strong></div>
+        <div><span class="lbl">SPOOF ALARMI</span><strong id="m-spoof" class="red">0</strong></div>
+        <div><span class="lbl">ÇARPIŞMA</span><strong id="m-col" class="green">0</strong></div>
+        <div><span class="lbl">ORT. EKF HATA</span><strong id="m-err">0.0 m</strong></div>
+      </div>
+
+      <canvas id="tactical-canvas" width="1200" height="800"></canvas>
+
+      <div class="legend">
+        <span><i class="dot uav"></i> İHA (GPS OK)</span>
+        <span><i class="dot uav-ins"></i> INS / GPS-Denied</span>
+        <span><i class="dot uav-spoof"></i> Spoof Tespit</span>
+        <span><i class="dot ghost"></i> EKF Kestirim + Drift</span>
+        <span><i class="dot rf"></i> RF Jammer</span>
+        <span><i class="dot gps"></i> GPS Jammer</span>
+        <span><i class="dot spf"></i> GPS Spoofer</span>
+        <span><i class="dot nfz"></i> SAM No-Fly Zone</span>
+      </div>
+    </section>
+
+    <!-- Right Panel: Live Telemetry & Fleet Status -->
+    <aside class="panel right-panel">
+      <section class="card">
+        <h2>EKF Seyrüsefer Hatası (m) &amp; RF Linkleri</h2>
+        <canvas id="chart-canvas" width="300" height="120"></canvas>
+      </section>
+
+      <section class="card flex-grow">
+        <h2>Sürü İHA Telemetri Tablosu</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Çağrı</th>
+                <th>Durum</th>
+                <th>Pil</th>
+                <th>SNR</th>
+                <th>Nav</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="uav-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VetronicsSim-J1939 — Zırhlı Araç Vetronics &amp; CAN/UDS Simülatörü</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="status-dot" id="conn-dot"></span>
+      <div>
+        <h1>VETRONICS-SIM <span class="badge">C11 J1939 / UDS</span> <span class="badge alt">ISO 26262</span></h1>
+        <p class="subtitle">Zırhlı Araç Güç Grubu (1500 HP ECU + TCU + 24V BMS + Vetronics Gateway) Çoklu-ECU CAN Bus Simülatörü</p>
+      </div>
+    </div>
+
+    <div class="lamps-bar">
+      <span class="lamp" id="lamp-safety">NORMAL</span>
+      <span class="lamp" id="lamp-mil">MIL</span>
+      <span class="lamp" id="lamp-amber">AMBER</span>
+      <span class="lamp" id="lamp-red">RED STOP</span>
+      <span class="lamp ok" id="lamp-tcu">TCU HB: OK</span>
+      <button id="btn-reset" class="btn warn">Sistemi Sıfırla</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- Left Column: Driver & HIL Fault Injection -->
+    <section class="col">
+      <div class="card">
+        <h2>Sürücü &amp; Arazi Kontrolleri</h2>
+        <div class="slider-row">
+          <label>Gaz Pedalı (Throttle) <strong id="lbl-thr">25%</strong></label>
+          <input type="range" id="rng-thr" min="0" max="100" value="25" />
+        </div>
+        <div class="slider-row">
+          <label>Fren Basıncı (Brake) <strong id="lbl-brk">0%</strong></label>
+          <input type="range" id="rng-brk" min="0" max="100" value="0" />
+        </div>
+        <div class="slider-row">
+          <label>Arazi Eğimi (Grade) <strong id="lbl-grd">0%</strong></label>
+          <input type="range" id="rng-grd" min="-15" max="25" value="0" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>HIL Arıza Enjeksiyonu (ISO 26262 Testi)</h2>
+        <p class="hint">Tek tıkla donanım/CAN arızası enjekte edip Limp-Home, DM1 ve DTC tepkisini izleyin:</p>
+        <div class="fault-list">
+          <button class="fault-btn" data-fault="COOLING" id="flt-COOLING">Soğutma Fanı Arızası (Hararet → Limp-Home)</button>
+          <button class="fault-btn" data-fault="OIL" id="flt-OIL">Yağ Pompası Arızası (Düşük Basınç)</button>
+          <button class="fault-btn" data-fault="TCU_CAN" id="flt-TCU_CAN">TCU CAN Hattını Kopar (Heartbeat Watchdog)</button>
+          <button class="fault-btn" data-fault="ALT" id="flt-ALT">24V Alternatör Arızası (Voltaj Düşüşü)</button>
+          <button class="fault-btn danger" data-fault="FIRE" id="flt-FIRE">Motor Bölmesi Yangın Alarmı (Acil Durdurma)</button>
+        </div>
+      </div>
+
+      <div class="card flex-grow">
+        <h2>Aktif DTC Arıza Belleği (J1939 DM1 / UDS)</h2>
+        <div id="dtc-list" class="scroll-box">
+          <div class="hint">Aktif arıza kaydı yok.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Center Column: Armored Vehicle Vetronics Dashboard + Live CAN Sniffer -->
+    <section class="col center-col">
+      <div class="card gauges-card">
+        <div class="gauges-header">
+          <h2>Zırhlı Araç Vetronics Gösterge Paneli (Sadece CAN J1939'dan Çözülen Veriler)</h2>
+          <div class="bus-meta">
+            <span>CAN 500 kbps · Yük: <strong id="m-load">0.0%</strong></span>
+            <span>Toplam Çerçeve: <strong id="m-frames">0</strong></span>
+            <span>Tick: <strong id="m-step">0.00 ms</strong></span>
+          </div>
+        </div>
+
+        <div class="cluster">
+          <div class="dial-wrap">
+            <canvas id="dial-rpm" width="210" height="175"></canvas>
+            <div class="dial-sub">MOTOR DEVRİ (EEC1 · PGN 61444)</div>
+          </div>
+
+          <div class="center-readout">
+            <div class="gear-box">
+              <span class="lbl">VİTES (ETC2)</span>
+              <strong id="v-gear">G1</strong>
+            </div>
+            <div class="mini-grid">
+              <div><span class="lbl">TORK</span><strong id="v-torque">0%</strong></div>
+              <div><span class="lbl">HARARET</span><strong id="v-coolant">82 °C</strong></div>
+              <div><span class="lbl">YAĞ BASINCI</span><strong id="v-oil">380 kPa</strong></div>
+              <div><span class="lbl">24V AKÜ / ALT</span><strong id="v-batt">26.4 V</strong></div>
+            </div>
+          </div>
+
+          <div class="dial-wrap">
+            <canvas id="dial-spd" width="210" height="175"></canvas>
+            <div class="dial-sub">ARAÇ HIZI (CCVS · PGN 65265)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card flex-grow">
+        <h2>Canlı SAE J1939 29-Bit CAN Bus Sniffer (Arbitraj Sıralı)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Zaman (ms)</th>
+                <th>29-bit CAN ID</th>
+                <th>PGN</th>
+                <th>SA</th>
+                <th>Mesaj</th>
+                <th>8-Byte HEX Payload</th>
+              </tr>
+            </thead>
+            <tbody id="can-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: ISO 14229 UDS Diagnostic Console -->
+    <section class="col">
+      <div class="card">
+        <h2>ISO 14229 UDS Diagnostik Konsolu</h2>
+        <div class="uds-status">
+          <span>Oturum: <strong id="uds-sess">DEFAULT (0x01)</strong></span>
+          <span>Güvenlik: <strong id="uds-sec" class="amber">KİLİTLİ</strong></span>
+        </div>
+
+        <div class="uds-quick-grid">
+          <button class="q-btn" data-uds="22 F1 90">22 F1 90 · VIN Oku</button>
+          <button class="q-btn" data-uds="22 F1 95">22 F1 95 · SW Sürümü</button>
+          <button class="q-btn" data-uds="22 01 0C">22 01 0C · Canlı RPM</button>
+          <button class="q-btn" data-uds="22 D0 01">22 D0 01 · ISO26262</button>
+          <button class="q-btn" data-uds="19 02 FF">19 02 FF · DTC Oku</button>
+          <button class="q-btn" data-uds="10 03">10 03 · Extended Oturum</button>
+          <button class="q-btn" data-uds="27 01">27 01 · Seed İste</button>
+          <button class="q-btn accent" id="btn-auto-key">27 02 · Anahtar Gönder</button>
+          <button class="q-btn warn-btn" data-uds="14 FF FF FF">14 FF FF FF · DTC Sil</button>
+        </div>
+
+        <div class="uds-input-row">
+          <input type="text" id="uds-input" placeholder="Ham UDS HEX (örn: 22 F1 90)" />
+          <button id="btn-uds-send" class="btn primary">Gönder</button>
+        </div>
+      </div>
+
+      <div class="card flex-grow">
+        <h2>UDS İstek / Yanıt Günlüğü</h2>
+        <div id="uds-log" class="scroll-box mono">
+          <div class="hint">UDS servislerini test etmek için yukarıdaki butonları kullanın. Önce "14 FF FF FF" deneyerek kilitli güvenlik reddini (7F 14 33) görebilir, sonra 10 03 → 27 01 → 27 02 ile kilidi açabilirsiniz.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
